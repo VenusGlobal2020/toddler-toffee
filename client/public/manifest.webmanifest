@@ -1,0 +1,13 @@
+{
+  "name": "Toddler Toffee",
+  "short_name": "Toffee",
+  "description": "Rhymes, stories and learning games for little ones",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fffaf0",
+  "theme_color": "#bfe8ff",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

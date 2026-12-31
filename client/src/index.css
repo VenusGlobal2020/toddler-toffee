@@ -1,0 +1,57 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-display: 'Lilita One', system-ui, sans-serif;
+  --font-body: 'Nunito Variable', system-ui, sans-serif;
+  --color-ink: var(--ink);
+  --color-accent: var(--accent);
+  --color-sky: var(--sky);
+  --color-sky-soft: var(--sky-deep);
+  --color-grass: var(--ground);
+  --color-cream: #fffaf0;
+  --color-sun: #ffd23f;
+  --color-berry: #e8467c;
+  --color-leaf: #2bb673;
+  --color-ocean: #2f7de1;
+}
+
+:root { --sky: #bfe8ff; --sky-deep: #e4f6ff; --ground: #7fcf5b; --accent: #ff6b3d; --ink: #23306b; }
+
+body { @apply bg-cream font-body text-ink antialiased; overflow-x: hidden; }
+h1, h2, h3 { font-family: var(--font-display); letter-spacing: 0.01em; line-height: 1.08; }
+:focus-visible { outline: 4px solid var(--ocean, #2f7de1); outline-offset: 3px; }
+
+/* Chunky "toffee" buttons and cards: hard shadow that squashes on press */
+.btn { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-[3px] border-ink bg-white px-6 font-display text-lg text-ink cursor-pointer select-none; box-shadow: 0 5px 0 var(--ink); transition: transform .15s, box-shadow .15s; }
+.btn:hover { transform: translateY(-2px); box-shadow: 0 7px 0 var(--ink); }
+.btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+.btn:disabled { opacity: .5; pointer-events: none; }
+.btn-accent { background: var(--accent); color: #fff; }
+.btn-sun { @apply bg-sun; }
+.btn-sm { @apply min-h-10 px-4 text-base; box-shadow: 0 3px 0 var(--ink); }
+.card { @apply rounded-[1.75rem] border-[3px] border-ink bg-white; box-shadow: 0 7px 0 var(--ink); }
+.field { @apply w-full rounded-xl border-2 border-slate-300 bg-white px-3 py-2.5 text-slate-800; }
+.field:focus { @apply border-ocean outline-none; }
+.wrap { @apply mx-auto w-full max-w-6xl px-4 sm:px-6; }
+.title-pop { color: var(--ink); text-shadow: 3px 3px 0 #fff, 5px 5px 0 color-mix(in srgb, var(--ink) 35%, transparent); }
+.prose-kids { @apply space-y-4 text-lg leading-relaxed; }
+.prose-kids h2 { @apply pt-3 text-3xl; }
+.prose-kids h3 { @apply text-2xl; }
+.prose-kids ul { @apply list-disc pl-6; }
+.prose-kids ol { @apply list-decimal pl-6; }
+.prose-kids a { @apply text-ocean underline; }
+
+@keyframes bob { 0%,100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-14px) rotate(1.5deg); } }
+@keyframes drift { from { transform: translateX(-30vw); } to { transform: translateX(130vw); } }
+@keyframes spin-slow { to { transform: rotate(360deg); } }
+@keyframes fall { from { transform: translate3d(0,-10vh,0) rotate(0); } to { transform: translate3d(var(--dx),110vh,0) rotate(540deg); } }
+@keyframes twinkle { 0%,100% { opacity: .25; transform: scale(.7); } 50% { opacity: 1; transform: scale(1.1); } }
+.animate-bob { animation: bob 4s ease-in-out infinite; }
+.animate-drift { animation: drift linear infinite; }
+.animate-spin-slow { animation: spin-slow 40s linear infinite; transform-box: fill-box; transform-origin: center; }
+.animate-twinkle { animation: twinkle 2.4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+  .particles { display: none; }
+}
