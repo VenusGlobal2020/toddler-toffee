@@ -7,6 +7,7 @@ import '@fontsource/lilita-one';
 import '@fontsource-variable/nunito';
 import './index.css';
 import Layout from './components/Layout';
+import FlyingMascot from './components/FlyingMascot';
 import Home from './pages/Home';
 import Games, { GamePlay } from './pages/Games';
 import Listing from './pages/Listing';
@@ -21,6 +22,7 @@ createRoot(document.getElementById('root')).render(
   <StrictMode>
     <MotionConfig reducedMotion="user">
       <BrowserRouter>
+        <FlyingMascot />
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<Home />} />
