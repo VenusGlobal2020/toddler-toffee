@@ -12,6 +12,7 @@ export const config = {
   adminEmail: (process.env.ADMIN_EMAIL || '').toLowerCase().trim(),
   adminPassword: process.env.ADMIN_PASSWORD || '',
   youtubeChannelId: process.env.YOUTUBE_CHANNEL_ID || 'UCw7RAL0yFAA_XhEJ-wqIP4A',
+  youtubeApiKey: process.env.YOUTUBE_API_KEY || '',
   youtubeAutoSyncHours: Number(process.env.YOUTUBE_AUTO_SYNC_HOURS ?? 0.25),
   cloudinaryUrl: process.env.CLOUDINARY_URL || '',
   timezone: 'Asia/Kolkata',

@@ -37,6 +37,7 @@ Use HTTPS on both. Change the admin password after the first sign-in, then remov
 
 ## Daily use (admin)
 - **New YouTube upload:** it is imported automatically every 15 minutes (latest 15 uploads), or press *Import now*. You can also paste the link under *New post*.
+- **Reliable import:** YouTube's public feed fails from time to time. In Google Cloud Console, enable *YouTube Data API v3*, create an API key and set `YOUTUBE_API_KEY` in `server/.env`. It is free for this usage.
 - **Instagram:** *New post*, type Instagram, paste the post or reel link and upload a cover image.
 - **SEO/SMO:** keywords, hashtags, search title and description fill in automatically; edit them for important posts. *Copy social caption* gives ready text for Instagram or WhatsApp.
 - **Festivals:** *Themes*, pick one, set start and end, *Schedule*. Lunar festival dates (Holi, Eid, Diwali and others) change each year, so set them yearly. `?theme=diwali` previews any theme.

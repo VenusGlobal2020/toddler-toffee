@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import toast from 'react-hot-toast';
 import { FaBell, FaBellSlash } from 'react-icons/fa6';
@@ -9,11 +10,18 @@ import GrownUpCheck from './GrownUpCheck';
 import { Mascot } from './ui';
 
 const SEEN = 'tt-seen';
+const LATER = 'tt-ask-later';
+const SNOOZE = 7 * 24 * 3600_000; // after "Not now", ask again a week later
+const shouldInvite = () => {
+  if (!pushConfigured || pushToken() || window.Notification?.permission !== 'default' || !('serviceWorker' in navigator)) return false;
+  try { return Date.now() - (Number(localStorage.getItem(LATER)) || 0) > SNOOZE; } catch { return true; }
+};
 const readSeen = () => { try { return Number(localStorage.getItem(SEEN)) || 0; } catch { return 0; } };
 
 export default function Bell() {
   const [open, setOpen] = useState(false);
   const [asking, setAsking] = useState(false);
+  const [invite, setInvite] = useState(false);
   const [on, setOn] = useState(Boolean(pushToken()));
   const [busy, setBusy] = useState(false);
   const [seen, setSeen] = useState(readSeen);
@@ -23,6 +31,16 @@ export default function Bell() {
   const unread = (data?.items || []).filter((p) => new Date(p.publishedAt).getTime() > seen).length;
 
   useEffect(() => setOpen(false), [pathname]);
+  // Offer alerts shortly after the site opens. The browser's own prompt follows the button click.
+  useEffect(() => {
+    if (!shouldInvite()) return undefined;
+    const timer = setTimeout(() => setInvite(true), 2500);
+    return () => clearTimeout(timer);
+  }, []);
+  const later = () => {
+    setInvite(false);
+    try { localStorage.setItem(LATER, String(Date.now())); } catch { /* private mode */ }
+  };
   useEffect(() => {
     refreshPush();
     const onMessage = (e) => {
@@ -81,7 +99,27 @@ export default function Bell() {
           </motion.div>
         )}
       </AnimatePresence>
-      {asking && <GrownUpCheck text="New video alerts are for parents." onClose={() => setAsking(false)} onPass={() => { setAsking(false); change(enablePush, true, 'Alerts are on!'); }} />}
+      {createPortal(
+        <AnimatePresence>
+          {invite && !asking && !pathname.startsWith('/games/') && (
+            <motion.div role="dialog" aria-label="Allow notifications" initial={{ opacity: 0, y: 80 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 80 }} className="card fixed inset-x-3 bottom-3 z-[55] mx-auto max-w-md p-4 text-ink">
+              <div className="flex items-center gap-3">
+                <Mascot pose="wave" alt="" className="h-24 w-auto" />
+                <div>
+                  <h2 className="text-2xl">Never miss a new video!</h2>
+                  <p className="text-sm">Grown-ups, allow notifications to hear about new videos and posts.</p>
+                </div>
+              </div>
+              <div className="mt-3 flex justify-end gap-3">
+                <button className="btn btn-sm" onClick={later}>Not now</button>
+                <button className="btn btn-sm btn-accent" onClick={() => setAsking(true)}><FaBell aria-hidden="true" /> Allow</button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body,
+      )}
+      {asking && <GrownUpCheck text="New video alerts are for parents." onClose={() => { setAsking(false); if (invite) later(); }} onPass={() => { setAsking(false); setInvite(false); change(enablePush, true, 'Alerts are on!'); }} />}
     </div>
   );
 }

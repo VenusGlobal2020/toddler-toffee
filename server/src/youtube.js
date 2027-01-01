@@ -24,13 +24,51 @@ export function parseFeed(xml) {
   })).filter((v) => v.youtubeId && v.title);
 }
 
-// Uses the public channel feed (latest ~15 uploads). No API key needed.
+const get = (url) => fetch(url, { signal: AbortSignal.timeout(10000) }).catch(() => null);
+
+// Official YouTube Data API. Needs YOUTUBE_API_KEY (free); costs 1 to 2 quota units per run.
+async function fromApi() {
+  const id = config.youtubeChannelId.slice(2);
+  const list = async (playlistId) => {
+    const res = await get(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet,contentDetails&maxResults=15&playlistId=${playlistId}&key=${config.youtubeApiKey}`);
+    if (!res?.ok) throw new Error(`YouTube API answered ${res?.status ?? 'nothing'}`);
+    return (await res.json()).items ?? [];
+  };
+  const uploads = await list(`UU${id}`);
+  // The channel's Shorts playlist. If it is unavailable, everything is treated as a normal video.
+  const shorts = new Set((await list(`UUSH${id}`).catch(() => [])).map((i) => i.contentDetails.videoId));
+  return uploads
+    .filter((i) => i.contentDetails.videoPublishedAt) // private and deleted videos have no date
+    .map((i) => ({
+      youtubeId: i.contentDetails.videoId,
+      title: String(i.snippet.title).slice(0, 150),
+      body: String(i.snippet.description ?? '').slice(0, 5000),
+      publishedAt: new Date(i.contentDetails.videoPublishedAt),
+      isShort: shorts.has(i.contentDetails.videoId),
+    }));
+}
+
+// Public feeds, no key needed. YouTube's feed fails now and then, so two addresses are tried twice.
+async function fromFeed() {
+  const id = config.youtubeChannelId;
+  let status = 'no answer';
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    for (const query of [`channel_id=${id}`, `playlist_id=UU${id.slice(2)}`]) {
+      const res = await get(`https://www.youtube.com/feeds/videos.xml?${query}`);
+      if (res?.ok) return parseFeed(await res.text());
+      status = res?.status ?? status;
+    }
+    if (!attempt) await new Promise((r) => setTimeout(r, 1500));
+  }
+  throw new HttpError(502, `YouTube's public feed is not responding (${status}). Add YOUTUBE_API_KEY on the server for a reliable import.`);
+}
+
 export async function syncYouTube() {
-  const res = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${config.youtubeChannelId}`, {
-    signal: AbortSignal.timeout(10000),
-  }).catch(() => null);
-  if (!res?.ok) throw new HttpError(502, 'Could not reach the YouTube feed. Try again in a few minutes.');
-  const videos = parseFeed(await res.text());
+  let videos;
+  if (config.youtubeApiKey) {
+    videos = await fromApi().catch((e) => { console.warn(`${e.message}; trying the public feed.`); return null; });
+  }
+  videos ??= await fromFeed();
   const ids = videos.map((v) => v.youtubeId);
   const [have, ignored] = await Promise.all([
     Post.find({ youtubeId: { $in: ids } }).distinct('youtubeId'),
