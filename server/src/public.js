@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
-import { Post, ThemeSchedule, GameStat, CATEGORIES, POST_TYPES } from './models.js';
+import { z } from 'zod';
+import { Post, ThemeSchedule, GameStat, Subscriber, CATEGORIES, POST_TYPES } from './models.js';
 import { GAMES } from './catalog.js';
 import { HttpError } from './utils.js';
 
@@ -42,7 +43,7 @@ publicRouter.get('/posts', async (req, res) => {
 
 publicRouter.get('/posts/:slug', async (req, res) => {
   const { slug } = req.params;
-  const post = await Post.findOne({ ...live(), $or: [{ slug }, { oldSlugs: slug }] }).select('-oldSlugs -views -__v').lean();
+  const post = await Post.findOne({ ...live(), $or: [{ slug }, { oldSlugs: slug }] }).select('-oldSlugs -views -notify -notifiedAt -__v').lean();
   if (!post) throw new HttpError(404, 'That page is not here.');
   const related = await Post.find({ ...live(), _id: { $ne: post._id }, category: post.category }).select(CARD).sort({ publishedAt: -1 }).limit(3).lean();
   res.json({ post, related });
@@ -64,6 +65,17 @@ publicRouter.get('/games', async (req, res) => {
 publicRouter.post('/games/:slug/play', counter, async (req, res) => {
   if (!GAMES.includes(req.params.slug)) throw new HttpError(404, 'Unknown game.');
   await GameStat.updateOne({ slug: req.params.slug }, { $inc: { plays: 1 } }, { upsert: true });
+  res.status(204).end();
+});
+
+const pushToken = z.object({ token: z.string().min(20).max(4096).regex(/^[\w:.-]+$/, 'Invalid token') });
+publicRouter.post('/push/subscribe', counter, async (req, res) => {
+  const { token } = pushToken.parse(req.body);
+  await Subscriber.updateOne({ token }, { token }, { upsert: true });
+  res.status(204).end();
+});
+publicRouter.delete('/push/subscribe', counter, async (req, res) => {
+  await Subscriber.deleteOne(pushToken.parse(req.body));
   res.status(204).end();
 });
 

@@ -12,6 +12,7 @@ export const STATIC_TEXT = {
     ['What is stored', 'Your browser remembers your sound setting. The server counts page views and game plays as plain totals. Our hosting provider may keep standard technical logs.'],
     ['Videos and social posts', 'YouTube and Instagram players are provided by those companies and follow their own privacy policies. YouTube videos load only after you press play, using its privacy-enhanced player.'],
     ['Advertising', 'If ads are shown, they are requested as non-personalised and child-directed. Third parties such as Google may still use cookies for delivery and fraud prevention.'],
+    ['Notifications', 'A grown-up can turn on alerts for new content. We then store an anonymous device token from Google Firebase Cloud Messaging, only to send those alerts. Turn them off any time from the bell button.'],
     ['Grown-up check', 'Links that leave this site ask a simple sum first.'],
   ] },
   '/terms': { heading: 'Terms of use', blocks: [

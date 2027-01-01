@@ -50,6 +50,7 @@ export async function syncYouTube() {
       image: thumb(v.youtubeId),
       status: 'published',
       publishedAt: v.publishedAt,
+      notify: true, // older uploads are skipped by the dispatcher
     });
     fillSeo(post);
     await post.save().then(() => { added += 1; }).catch((e) => { if (e.code !== 11000) throw e; });

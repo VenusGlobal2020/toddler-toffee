@@ -8,10 +8,12 @@ import path from 'node:path';
 import { v2 as cloudinary } from 'cloudinary';
 import { config } from './config.js';
 import { requireAdmin } from './auth.js';
-import { Post, ThemeSchedule, GameStat, IgnoredVideo, Setting, POST_TYPES, CATEGORIES } from './models.js';
+import { Post, ThemeSchedule, GameStat, IgnoredVideo, Setting, Subscriber, Notification, POST_TYPES, CATEGORIES } from './models.js';
 import { THEMES, GAMES } from './catalog.js';
 import { HttpError, uniqueSlug, slugify, parseYouTubeId, parseInstagramUrl, fillSeo } from './utils.js';
 import { videoInfo, syncYouTube, thumb } from './youtube.js';
+import { rateLimit } from 'express-rate-limit';
+import { sendPush, dispatchDue, pushReady } from './push.js';
 
 export const UPLOAD_DIR = path.resolve('uploads');
 export const adminRouter = Router();
@@ -34,6 +36,7 @@ const postInput = z.object({
   status: z.enum(['draft', 'published']),
   publishedAt: z.union([z.literal(''), z.coerce.date()]).optional(),
   featured: z.boolean().default(false),
+  notify: z.boolean().default(false),
   seoTitle: z.string().trim().max(70).default(''),
   seoDescription: z.string().trim().max(170).default(''),
   keywords: tags,
@@ -62,6 +65,7 @@ async function applyPost(post, body) {
   post.hashtags = post.hashtags.map((h) => h.replace(/[#\s]/g, '')).filter(Boolean);
   fillSeo(post);
   await post.save();
+  dispatchDue().catch((e) => console.warn(`Notification not sent: ${e.message}`));
   if (youtubeId) await IgnoredVideo.deleteOne({ youtubeId });
   return post;
 }
@@ -102,14 +106,16 @@ adminRouter.get('/youtube/lookup', async (req, res) => {
 adminRouter.post('/youtube/sync', async (req, res) => res.json(await syncYouTube()));
 
 adminRouter.get('/stats', async (req, res) => {
-  const [posts, drafts, views, games, sync] = await Promise.all([
+  const [posts, drafts, views, games, sync, subscribers, top] = await Promise.all([
     Post.countDocuments({ status: 'published' }),
     Post.countDocuments({ status: 'draft' }),
     Post.aggregate([{ $group: { _id: null, n: { $sum: '$views' } } }]),
     GameStat.find().sort({ plays: -1 }).lean(),
     Setting.findOne({ key: 'lastYoutubeSync' }).lean(),
+    Subscriber.countDocuments(),
+    Post.find({ status: 'published' }).sort({ views: -1, publishedAt: -1 }).limit(5).select('title views type image').lean(),
   ]);
-  res.json({ posts, drafts, views: views[0]?.n ?? 0, plays: games.reduce((a, g) => a + g.plays, 0), games, lastSync: sync?.value ?? null });
+  res.json({ posts, drafts, views: views[0]?.n ?? 0, plays: games.reduce((a, g) => a + g.plays, 0), games, subscribers, top, pushReady: pushReady(), lastSync: sync?.value ?? null });
 });
 
 const scheduleInput = z
@@ -129,7 +135,7 @@ const validId = (id) => {
 adminRouter.get('/themes', async (req, res) => res.json(await ThemeSchedule.find().sort({ startAt: -1 }).lean()));
 adminRouter.post('/themes', async (req, res) => res.status(201).json(await ThemeSchedule.create(scheduleInput.parse(req.body))));
 adminRouter.put('/themes/:id', async (req, res) => {
-  const doc = await ThemeSchedule.findByIdAndUpdate(validId(req.params.id), scheduleInput.parse(req.body), { new: true });
+  const doc = await ThemeSchedule.findByIdAndUpdate(validId(req.params.id), scheduleInput.parse(req.body), { returnDocument: 'after' });
   if (!doc) throw new HttpError(404, 'Schedule not found.');
   res.json(doc);
 });
@@ -141,7 +147,21 @@ adminRouter.delete('/themes/:id', async (req, res) => {
 adminRouter.put('/games/:slug', async (req, res) => {
   if (!GAMES.includes(req.params.slug)) throw new HttpError(404, 'Unknown game.');
   const data = z.object({ enabled: z.boolean().optional(), featured: z.boolean().optional() }).parse(req.body);
-  res.json(await GameStat.findOneAndUpdate({ slug: req.params.slug }, data, { upsert: true, new: true }));
+  res.json(await GameStat.findOneAndUpdate({ slug: req.params.slug }, data, { upsert: true, returnDocument: 'after' }));
+});
+
+adminRouter.get('/notifications', async (req, res) => {
+  const [subscribers, history] = await Promise.all([Subscriber.countDocuments(), Notification.find().sort({ createdAt: -1 }).limit(20).lean()]);
+  res.json({ ready: pushReady(), subscribers, history });
+});
+adminRouter.post('/notifications', rateLimit({ windowMs: 3600_000, limit: 10, message: { message: 'Limit reached: 10 messages an hour.' } }), async (req, res) => {
+  const data = z.object({
+    title: z.string().trim().min(3, 'Title is too short').max(65),
+    body: z.string().trim().min(3, 'Message is too short').max(160),
+    url: z.string().max(200).regex(/^\/(?![\/\\])\S*$/, 'Link must be a page on your site, like /games').default('/'),
+  }).parse(req.body);
+  if (!pushReady()) throw new HttpError(503, 'Firebase is not set up on the server yet.');
+  res.status(201).json(await sendPush({ ...data, kind: 'custom' }));
 });
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 6 * 1024 * 1024, files: 1 } });

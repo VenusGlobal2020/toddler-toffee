@@ -1,10 +1,13 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { FaYoutube, FaInstagram, FaBars, FaXmark, FaVolumeHigh, FaVolumeXmark, FaGamepad, FaPlay, FaHouse, FaBook, FaHeart, FaArrowUp } from 'react-icons/fa6';
+import { FaYoutube, FaInstagram, FaBars, FaXmark, FaVolumeHigh, FaVolumeXmark, FaGamepad, FaPlay, FaHouse, FaBook, FaHeart, FaArrowUp, FaLock } from 'react-icons/fa6';
 import { api, YOUTUBE, INSTAGRAM, isMuted, setMuted, sfx } from '../lib';
 import { THEMES } from '../themes';
 import { Mascot, Particles, ErrorBoundary } from './ui';
+import GrownUpCheck from './GrownUpCheck';
+import Bell from './Bell';
+import { FestiveFrame, FestiveCorner } from '../festive/Festival';
 
 const ThemeCtx = createContext({ ...THEMES.default, message: '' });
 export const useTheme = () => useContext(ThemeCtx);
@@ -22,7 +25,8 @@ function useActiveTheme() {
     const id = setInterval(load, 5 * 60_000);
     return () => clearInterval(id);
   }, []);
-  const theme = { ...(THEMES[active.theme] || THEMES.default), message: active.message };
+  const key = THEMES[active.theme] ? active.theme : 'default';
+  const theme = { ...THEMES[key], key, message: active.message };
   useEffect(() => {
     const s = document.documentElement.style;
     for (const [k, v] of Object.entries({ '--sky': theme.sky, '--sky-deep': theme.skyDeep, '--ground': theme.ground, '--accent': theme.accent, '--ink': theme.ink })) s.setProperty(k, v);
@@ -33,42 +37,17 @@ function useActiveTheme() {
 
 // Simple sum before leaving the site, so a small child does not wander off by accident.
 export function ExternalLink({ href, children, className, label }) {
-  const [quiz, setQuiz] = useState(null);
-  const open = (e) => {
-    e.preventDefault();
-    const a = 4 + Math.floor(Math.random() * 5);
-    const b = 3 + Math.floor(Math.random() * 6);
-    setQuiz({ a, b, answer: '', wrong: false });
-  };
-  const check = (e) => {
-    e.preventDefault();
-    if (Number(quiz.answer) !== quiz.a * quiz.b) return setQuiz({ ...quiz, wrong: true, answer: '' });
-    window.open(href, '_blank', 'noopener,noreferrer');
-    setQuiz(null);
-  };
+  const [asking, setAsking] = useState(false);
   return (
     <>
-      <a href={href} onClick={open} className={className} aria-label={label} rel="noopener noreferrer">{children}</a>
-      {quiz && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label="Grown-up check" onKeyDown={(e) => e.key === 'Escape' && setQuiz(null)}>
-          <motion.form initial={{ scale: 0.8 }} animate={{ scale: 1 }} onSubmit={check} className="card w-full max-w-sm p-6 text-center text-ink">
-            <Mascot pose="point" alt="" className="mx-auto h-28 w-auto" />
-            <h2 className="text-3xl">Grown-ups only</h2>
-            <p className="my-2">This opens another website. What is {quiz.a} × {quiz.b}?</p>
-            <input autoFocus inputMode="numeric" className="field text-center text-2xl" value={quiz.answer} onChange={(e) => setQuiz({ ...quiz, answer: e.target.value })} aria-label="Your answer" />
-            {quiz.wrong && <p className="mt-1 font-bold text-berry">Not quite, try again.</p>}
-            <div className="mt-5 flex justify-center gap-3">
-              <button type="button" className="btn btn-sm" onClick={() => setQuiz(null)}>Stay here</button>
-              <button className="btn btn-sm btn-accent">Continue</button>
-            </div>
-          </motion.form>
-        </div>
-      )}
+      <a href={href} onClick={(e) => { e.preventDefault(); setAsking(true); }} className={className} aria-label={label} rel="noopener noreferrer">{children}</a>
+      {asking && <GrownUpCheck text="This opens another website." onClose={() => setAsking(false)} onPass={() => { window.open(href, '_blank', 'noopener,noreferrer'); setAsking(false); }} />}
     </>
   );
 }
 
 function Header() {
+  const theme = useTheme();
   const [open, setOpen] = useState(false);
   const [muted, setM] = useState(isMuted());
   const { pathname } = useLocation();
@@ -87,7 +66,8 @@ function Header() {
         </Link>
         <nav className="hidden gap-1 lg:flex" aria-label="Main">{links}</nav>
         <div className="flex items-center gap-2">
-          <button className="btn btn-sm !px-3" onClick={() => { setMuted(!muted); setM(!muted); }} aria-label={muted ? 'Turn sound on' : 'Turn sound off'} aria-pressed={muted}>
+          <Bell />
+          <button className="btn btn-sm !px-3 max-[430px]:!hidden" onClick={() => { setMuted(!muted); setM(!muted); }} aria-label={muted ? 'Turn sound on' : 'Turn sound off'} aria-pressed={muted}>
             {muted ? <FaVolumeXmark /> : <FaVolumeHigh />}
           </button>
           <ExternalLink href={YOUTUBE} label="Toddler Toffee on YouTube" className="btn btn-sm btn-accent !px-3"><FaYoutube aria-hidden="true" /><span className="hidden sm:inline">Subscribe</span></ExternalLink>
@@ -96,9 +76,13 @@ function Header() {
       </div>
       <AnimatePresence>
         {open && (
-          <motion.nav initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }} className="card mt-3 grid grid-cols-2 gap-2 p-3 lg:hidden" aria-label="Mobile">{links}</motion.nav>
+          <motion.nav initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }} className="card mt-3 grid grid-cols-2 gap-2 p-3 lg:hidden" aria-label="Mobile">
+            {links}
+            <button className="btn btn-sm col-span-2" onClick={() => { setMuted(!muted); setM(!muted); }}>{muted ? <><FaVolumeXmark aria-hidden="true" /> Turn sound on</> : <><FaVolumeHigh aria-hidden="true" /> Turn sound off</>}</button>
+          </motion.nav>
         )}
       </AnimatePresence>
+      <FestiveFrame theme={theme.key} />
     </header>
   );
 }
@@ -122,6 +106,9 @@ function Footer() {
           </div>
         </div>
         <p className="py-6 text-center text-sm font-bold">© {new Date().getFullYear()} Toddler Toffee. Made with love for little learners.</p>
+        <p className="-mt-2 flex justify-center pb-6">
+          <Link to="/admin" rel="nofollow" className="btn btn-sm !text-sm"><FaLock aria-hidden="true" /> Admin login</Link>
+        </p>
       </div>
     </footer>
   );
@@ -144,6 +131,7 @@ export default function Layout() {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">Skip to content</a>
       {banner && <motion.p initial={{ y: -40 }} animate={{ y: 0 }} className="bg-accent px-4 py-2 text-center font-display text-lg text-white">{banner}</motion.p>}
       {!playing && <Particles theme={theme} />}
+      {!playing && <FestiveCorner theme={theme.key} />}
       <Header />
       <main id="main" className="min-h-[60vh]">
         <motion.div key={pathname} initial={{ opacity: 0, y: 24, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', bounce: 0.3, duration: 0.6 }}>

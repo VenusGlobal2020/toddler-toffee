@@ -142,6 +142,7 @@ app.get('/rss.xml', async (req, res) => {
   res.type('application/rss+xml').send(`<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>${SITE_NAME}</title><link>${SITE}</link><description>${esc(PAGES['/'][1])}</description>${items.join('')}</channel></rss>`);
 });
 
+app.get('/firebase-messaging-sw.js', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(dist, 'firebase-messaging-sw.js')));
 app.use('/assets', express.static(path.join(dist, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }));
 app.use(express.static(dist, { index: false, maxAge: '7d', redirect: false }));
 

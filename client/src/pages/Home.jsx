@@ -6,6 +6,7 @@ import { PAGES } from '../seo-data';
 import { useTheme } from '../components/Layout';
 import { Mascot, PostCard, Grid, Heading, Loader, Empty, ErrorState, Reveal } from '../components/ui';
 import { GameTiles } from './Games';
+import { FestiveScene } from '../festive/Festival';
 
 const Cloud = ({ className, style }) => (
   <svg viewBox="0 0 120 60" className={className} style={style} aria-hidden="true"><path fill="#fff" d="M22 55a20 20 0 0 1 2-39 27 27 0 0 1 49-5 22 22 0 0 1 30 18 14 14 0 0 1-3 26z" /></svg>
@@ -44,7 +45,8 @@ function Hero() {
   return (
     <section className="relative -mt-24 overflow-hidden bg-linear-to-b from-sky to-sky-soft pt-28">
       <Scenery theme={theme} />
-      <div className="wrap relative grid items-center gap-4 pb-24 pt-8 lg:grid-cols-[1.25fr_1fr]">
+      <FestiveScene theme={theme.key} />
+      <div className={`wrap relative grid items-center gap-4 pt-8 lg:grid-cols-[1.25fr_1fr] ${theme.key === 'default' ? 'pb-24' : 'pb-40'}`}>
         <div className="text-center lg:text-left">
           <motion.h1 initial="hidden" animate="show" transition={{ staggerChildren: 0.12 }} className="text-6xl sm:text-7xl xl:text-8xl" style={{ color: titleColor }}>
             {['Sing,', 'play', '&', 'learn'].map((w) => <motion.span key={w} variants={word} className="mr-3 inline-block">{w}</motion.span>)}

@@ -8,7 +8,7 @@ server/   Express 5, MongoDB (Mongoose), REST API
 ```
 
 ## Run locally
-Needs Node 20 or newer and MongoDB (local or a free MongoDB Atlas cluster).
+Needs Node 22 or newer and MongoDB (local or a free MongoDB Atlas cluster).
 
 ```bash
 cd server
@@ -36,10 +36,18 @@ Site: http://localhost:5173. Admin: http://localhost:5173/admin
 Use HTTPS on both. Change the admin password after the first sign-in, then remove `ADMIN_PASSWORD` from the environment.
 
 ## Daily use (admin)
-- **New YouTube upload:** it is imported automatically every 6 hours (latest 15 uploads), or press *Import now*. You can also paste the link under *New post*.
+- **New YouTube upload:** it is imported automatically every 15 minutes (latest 15 uploads), or press *Import now*. You can also paste the link under *New post*.
 - **Instagram:** *New post*, type Instagram, paste the post or reel link and upload a cover image.
 - **SEO/SMO:** keywords, hashtags, search title and description fill in automatically; edit them for important posts. *Copy social caption* gives ready text for Instagram or WhatsApp.
 - **Festivals:** *Themes*, pick one, set start and end, *Schedule*. Lunar festival dates (Holi, Eid, Diwali and others) change each year, so set them yearly. `?theme=diwali` previews any theme.
+
+## Push notifications (Firebase)
+1. Firebase console, your project, *Project settings > General*: add a **Web app** and copy `apiKey`, `projectId`, `messagingSenderId`, `appId` into the `VITE_FIREBASE_*` values in `client/.env`.
+2. *Cloud Messaging > Web Push certificates*: generate a key pair and copy the public key into `VITE_FIREBASE_VAPID_KEY`.
+3. *Service accounts > Generate new private key*: save the downloaded file as `server/firebase-service-account.json`. It must be from the same Firebase project as step 1. It is a secret: never commit or share it (it is listed in `.gitignore`). If your host deploys from Git, add it as a secret file there and, if it lands elsewhere, set `FIREBASE_SERVICE_ACCOUNT_FILE` to its path.
+4. Rebuild the website and restart both.
+
+Parents turn alerts on from the bell button (after a simple sum). A post is announced once, when it goes live, if *Notify subscribers* is on. Imported YouTube uploads are announced if they are less than 48 hours old. The server checks YouTube every 15 minutes (`YOUTUBE_AUTO_SYNC_HOURS=0.25`), so it must stay awake: free hosting plans that sleep will delay alerts. Push needs HTTPS (or localhost). iPhone and iPad users must first *Add to Home Screen*.
 
 ## After going live
 1. Add the site in Google Search Console, put the HTML tag value in `GOOGLE_SITE_VERIFICATION`, and submit `/sitemap.xml`. Do the same in Bing Webmaster Tools.
@@ -54,6 +62,7 @@ Use HTTPS on both. Change the admin password after the first sign-in, then remov
 - Have the privacy and terms text reviewed for your business and add a contact email (`VITE_CONTACT_EMAIL`).
 
 ## Adding a game or theme
+- Illustrations: Noto Emoji (Apache 2.0). Add names in `client/scripts/build-art.mjs`, run `npm run art`, then place them in `festive/scenes.js`.
 - Game: component in `client/src/games`, then register in `games/catalog.js`, `seo-data.js`, `pages/Games.jsx` (icon) and `server/src/catalog.js`.
 - Theme: add to `client/src/themes.js` and `server/src/catalog.js`.
 

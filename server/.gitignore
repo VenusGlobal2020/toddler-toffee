@@ -3,3 +3,5 @@ dist/
 .env
 uploads/
 *.log
+*service-account*.json
+*firebase-adminsdk*.json

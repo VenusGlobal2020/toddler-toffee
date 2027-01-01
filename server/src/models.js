@@ -38,6 +38,8 @@ const postSchema = new Schema(
     keywords: [String],
     hashtags: [String],
     views: { type: Number, default: 0 },
+    notify: { type: Boolean, default: false },
+    notifiedAt: { type: Date, default: null },
   },
   { timestamps: true },
 );
@@ -67,6 +69,14 @@ const ignoredVideoSchema = new Schema({ youtubeId: { type: String, required: tru
 
 const settingSchema = new Schema({ key: { type: String, unique: true }, value: Schema.Types.Mixed });
 
+const subscriberSchema = new Schema({ token: { type: String, required: true, unique: true } }, { timestamps: true });
+const notificationSchema = new Schema(
+  { kind: { type: String, enum: ['post', 'custom'] }, title: String, body: String, url: String, sent: Number, failed: Number },
+  { timestamps: true },
+);
+
+export const Subscriber = model('Subscriber', subscriberSchema);
+export const Notification = model('Notification', notificationSchema);
 export const Admin = model('Admin', adminSchema);
 export const Post = model('Post', postSchema);
 export const ThemeSchedule = model('ThemeSchedule', themeScheduleSchema);
